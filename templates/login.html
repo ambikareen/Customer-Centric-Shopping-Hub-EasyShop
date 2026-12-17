@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - EASYSHOP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            text-align: center;
+            margin-top: 1rem;
+        }
+        .shake {
+            animation: shake 0.3s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        /* Background Image Styles */
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background: url('/static/login.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+        .form-container {
+            background: rgba(255, 255, 255, 0.9); /* Semi-transparent white for contrast */
+            backdrop-filter: blur(8px); /* Subtle blur for readability */
+            border: 1px solid rgba(255, 255, 255, 0.3); /* Light border for definition */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <div class="form-container p-8 rounded-2xl shadow-2xl w-full max-w-md transform transition-all duration-300">
+        <h2 class="text-3xl font-extrabold text-center text-gray-800 mb-6">Login to EASYSHOP</h2>
+        <form id="login-form" action="{% url 'login' %}" method="post" class="space-y-5">
+            {% csrf_token %}
+            <!-- Username -->
+            <div>
+                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                <input type="text" id="username" name="username" required
+                       pattern="[A-Za-z0-9]{4,}" title="Username must be at least 4 characters, letters and numbers only"
+                       class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <!-- Password -->
+            <div>
+                <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                <input type="password" id="password" name="password" required
+                       class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+            </div>
+            <!-- Error Message -->
+            {% if error_message %}
+                <p class="error-message">{{ error_message }}</p>
+            {% endif %}
+            <!-- Submit Button -->
+            <div>
+                <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">Login</button>
+            </div>
+        </form>
+        <p class="mt-6 text-center text-sm text-gray-600">
+            Don't have an account? <a href="{% url 'register_shop' %}" class="text-blue-600 hover:underline">Register</a>
+        </p>
+    </div>
+
+    <script>
+        // Client-side validation
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            const inputs = document.querySelectorAll('input[required]');
+            let isValid = true;
+            inputs.forEach(input => {
+                if (!input.checkValidity()) {
+                    input.classList.add('border-red-500', 'shake');
+                    setTimeout(() => input.classList.remove('shake'), 300);
+                    isValid = false;
+                } else {
+                    input.classList.remove('border-red-500');
+                }
+            });
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+    </script>
+</body>
+</html>

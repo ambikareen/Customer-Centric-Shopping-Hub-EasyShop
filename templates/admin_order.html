@@ -1,0 +1,284 @@
+{% include 'admin_header.html' %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ shop_name }} - Order History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .order-table {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .order-table th, .order-table td {
+            vertical-align: middle;
+        }
+        .order-details {
+            display: none;
+            background-color: #f1f3f5;
+            padding: 15px;
+            border-radius: 0 0 10px 10px;
+        }
+        .order-details.show {
+            display: table-row;
+        }
+        .btn-action {
+            transition: all 0.2s;
+        }
+        .btn-action:hover {
+            transform: translateY(-2px);
+        }
+        .error-message {
+            color: #dc3545;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .filter-section {
+            margin-bottom: 25px;
+            background-color: #fff;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        .badge-shop {
+            background-color: #6f42c1;
+            color: white;
+            font-weight: 500;
+        }
+        .badge-online {
+            background-color: #0d6efd;
+            color: white;
+            font-weight: 500;
+        }
+        .badge-ready {
+            background-color: #198754;
+            color: white;
+            font-weight: 500;
+        }
+        .badge-picked {
+            background-color: #6c757d;
+            color: white;
+            font-weight: 500;
+        }
+        .filter-btn {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .filter-btn.active {
+            font-weight: bold;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5" style="margin-top: 10px;">
+        <h1 class="text-center mb-4">{{ shop_name }} - Order History</h1>
+        
+        {% if error %}
+            <p class="error-message">{{ error }}</p>
+            <p class="text-center"><a href="/shop_login/" class="btn btn-primary">Log In</a></p>
+        {% else %}
+            <div class="filter-section">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <h5 class="mb-0">Filter by Order Type:</h5>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="btn-group">
+                            <a href="?type=all" class="btn btn-outline-primary filter-btn {% if current_filter == 'all' %}active{% endif %}">All Orders</a>
+                            <a href="?type=shop" class="btn btn-outline-primary filter-btn {% if current_filter == 'shop' %}active{% endif %}">Shop Purchases</a>
+                            <a href="?type=online" class="btn btn-outline-primary filter-btn {% if current_filter == 'online' %}active{% endif %}">Online Orders</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            
+            
+            {% if orders %}
+                <table class="table table-hover order-table">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Total</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr class="order-row" data-order-id="{{ order.order_id }}">
+                                <td>#{{ order.order_id }}</td>
+                                <td>{{ order.user_name }}</td>
+                                <td>{{ order.date|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if order.type == 'shop' %}
+                                        <span class="badge badge-shop rounded-pill px-3 py-2">Shop Purchase</span>
+                                    {% elif order.type == 'online' %}
+                                        {% if order.status == 'ready_for_pickup' %}
+                                            <span class="badge badge-ready rounded-pill px-3 py-2">Ready for Pickup</span>
+                                        {% elif order.status == 'picked_up' %}
+                                            <span class="badge badge-picked rounded-pill px-3 py-2">Picked Up</span>
+                                        {% else %}
+                                            <span class="badge badge-online rounded-pill px-3 py-2">Online Order</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                                <td>₹{{ order.total|floatformat:2 }}</td>
+                                <td>
+                                    <button class="btn btn-primary btn-sm btn-action toggle-details" data-order-id="{{ order.order_id }}">Details</button>
+                                    <!-- <a href="{% url 'generate_bill' %}?order_id={{ order.order_id }}&action=download" download class="btn btn-success btn-sm btn-action">Download Bill</a> -->
+                                    
+                               
+
+                                        <a class="btn btn-warning btn-sm btn-action mark-ready" href="/admin_view_payment/{{ order.order_id}}">View Payment</a>
+                                 
+                                </td>
+                            </tr>
+                            <tr class="order-details" id="details-{{ order.order_id }}">
+                                <td colspan="6">
+                                    <table class="table table-bordered mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Product</th>
+                                                <th>Quantity</th>
+                                                <th>Price</th>
+                                                <th>Amount</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in order.items %}
+                                                <tr>
+                                                    <td>{{ item.product }}</td>
+                                                    <td>{{ item.quantity }}</td>
+                                                    <td>₹{{ item.price|floatformat:2 }}</td>
+                                                    <td>₹{{ item.amount|floatformat:2 }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <p class="mb-0">No orders found for the selected filter.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <!-- Success/Error Toast Notification -->
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+        <div id="notification-toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <strong class="me-auto" id="toast-title">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="toast-message">
+                Message goes here
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Toggle order details
+        document.querySelectorAll('.toggle-details').forEach(button => {
+            button.addEventListener('click', () => {
+                const orderId = button.getAttribute('data-order-id');
+                const detailsRow = document.getElementById(`details-${orderId}`);
+                detailsRow.classList.toggle('show');
+                button.textContent = detailsRow.classList.contains('show') ? 'Hide Details' : 'Details';
+            });
+        });
+        
+        // Function to show toast notification
+        function showToast(message, isSuccess = true) {
+            const toastEl = document.getElementById('notification-toast');
+            const toastTitle = document.getElementById('toast-title');
+            const toastMessage = document.getElementById('toast-message');
+            
+            toastTitle.textContent = isSuccess ? 'Success' : 'Error';
+            toastMessage.textContent = message;
+            
+            toastEl.classList.remove('bg-success', 'bg-danger', 'text-white');
+            if (isSuccess) {
+                toastEl.classList.add('bg-success', 'text-white');
+            } else {
+                toastEl.classList.add('bg-danger', 'text-white');
+            }
+            
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+        }
+        
+        // Mark order as ready for pickup
+        document.querySelectorAll('.mark-ready').forEach(button => {
+            button.addEventListener('click', async () => {
+                const orderId = button.getAttribute('data-order-id');
+                
+                try {
+                    // Show loading state
+                    const originalText = button.textContent;
+                    button.textContent = 'Processing...';
+                    button.disabled = true;
+                    
+                    // Send request to update order status
+                    const response = await fetch('/update_order_status/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': '{{ csrf_token }}'  // Include CSRF token
+                        },
+                        body: JSON.stringify({
+                            order_id: orderId
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        // Update UI to show order is ready
+                        const orderRow = button.closest('tr');
+                        const typeCell = orderRow.querySelector('td:nth-child(4)');
+                        typeCell.innerHTML = '<span class="badge badge-ready rounded-pill px-3 py-2">Ready for Pickup</span>';
+                        
+                        // Remove the button
+                        button.remove();
+                        
+                        // Show success notification
+                        showToast(data.message, true);
+                    } else {
+                        // Show error notification
+                        showToast(data.message || 'Failed to update order status', false);
+                        
+                        // Reset button
+                        button.textContent = originalText;
+                        button.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('Error updating order status:', error);
+                    showToast('An error occurred while updating the order status', false);
+                    
+                    // Reset button
+                    button.textContent = originalText;
+                    button.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+{% include 'footer.html' %}

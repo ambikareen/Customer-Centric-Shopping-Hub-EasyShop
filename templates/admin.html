@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - EASYSHOP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <style>
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen font-sans">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <div class="bg-blue-700 w-64 text-white">
+            <div class="p-4">
+                <div class="flex items-center mb-8">
+                    <i class="fas fa-shopping-cart text-2xl mr-2"></i>
+                    <h1 class="text-xl font-bold">EASYSHOP</h1>
+                </div>
+                <nav>
+                    <ul class="space-y-2">
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('shops')">
+                                <i class="fas fa-store mr-3"></i> Shops
+                            </button>
+                        </li>
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('categories')">
+                                <i class="fas fa-tags mr-3"></i> Categories
+                            </button>
+                        </li>
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('products')">
+                                <i class="fas fa-box mr-3"></i> Products
+                            </button>
+                        </li>
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('stocks')">
+                                <i class="fas fa-cubes mr-3"></i> Stocks
+                            </button>
+                        </li>
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('customers')">
+                                <i class="fas fa-users mr-3"></i> Customers
+                            </button>
+                        </li>
+                        <li>
+                            <button class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" onclick="openTab('complaints')">
+                                <i class="fas fa-comment-dots mr-3"></i> Complaints
+                            </button>
+                        </li>
+                         <li>
+                            <a class="tab-button w-full text-left py-3 px-4 rounded hover:bg-blue-800 flex items-center" href="/admin_order"><i class="fas fa-box mr-3"></i> Orders</a>
+                           
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+            <div class="mt-auto p-4 border-t border-blue-800">
+                <div class="flex items-center">
+                    <i class="fas fa-user-circle text-xl mr-2"></i>
+                    <div>
+                        <p class="font-medium">Admin</p>
+                        <a href="/" class="text-sm text-blue-200">Logout</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="flex-1 overflow-auto">
+            <header class="bg-white shadow-sm">
+                <div class="flex justify-between items-center px-6 py-4">
+                    <h1 class="text-2xl font-bold text-gray-800">Admin Dashboard</h1>
+                </div>
+            </header>
+
+            <div class="p-6">
+                <!-- Shops Tab -->
+                <div id="shops" class="tab-content active">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">Manage Shops</h2>
+                        <table class="min-w-full">
+                           <thead class="bg-gray-50">
+    <tr>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Shop Name</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">License</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+    </tr>
+</thead>
+<tbody class="divide-y divide-gray-200">
+    {% for shop in shops %}
+    <tr>
+        <td class="px-6 py-4 whitespace-nowrap">{{ shop.shop_name }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ shop.email }}</td>
+        <td class="px-6 py-4 whitespace-nowrap">{{ shop.phone }}</td>
+        
+        <!-- View License -->
+        <td class="px-6 py-4 whitespace-nowrap">
+            {% if shop.file %}
+                <a href="/media/{{ shop.file }}" target="_blank" class="text-blue-600 hover:underline">View License</a>
+            {% else %}
+                <span class="text-gray-400 italic">No file</span>
+            {% endif %}
+        </td>
+
+        <!-- Status -->
+        <td class="px-6 py-4 whitespace-nowrap">
+            {% if shop.login.user_type == 'shop' %}
+            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Approved</span>
+            {% elif shop.login.user_type == 'rejected' %}
+            <span class="px-2 py-1 text-xs rounded-full bg-red-100 text-red-800">Rejected</span>
+            {% else %}
+            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+            {% endif %}
+        </td>
+
+        <!-- Actions -->
+        <td class="px-6 py-4 whitespace-nowrap">
+            {% if shop.login.user_type == 'pending' %}
+
+            <form action="{% url 'accept_shop' shop.shop_id %}" method="post" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600">Accept</button>
+            </form>
+            {% elif shop.login.user_type == 'shop' %}
+            
+            <form action="{% url 'reject_shop' shop.shop_id %}" method="post" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Remove</button>
+            </form>
+            {% endif %}
+        </td>
+    </tr>
+    {% empty %}
+    <tr>
+        <td colspan="6" class="px-6 py-4 text-center text-gray-500">No shops found</td>
+    </tr>
+    {% endfor %}
+</tbody>
+
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Categories Tab -->
+                <div id="categories" class="tab-content">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">Manage Product Categories</h2>
+                        
+                        <!-- Add Category Form -->
+                        <form action="{% url 'add_category' %}" method="post" class="mb-6 p-4 bg-gray-50 rounded-lg">
+                            {% csrf_token %}
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label for="category_name" class="block text-sm font-medium text-gray-700">Category Name</label>
+                                    <input type="text" id="category_name" name="category_name" required class="mt-1 w-full p-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                           
+                                <div>
+                                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Add Category</button>
+                                </div>
+                            </div>
+                        </form>
+                        
+                        <!-- Categories List -->
+                        <table class="min-w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category Name</th>
+                          
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                {% for category in categories %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ category.category_name }}</td>
+
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <form action="{% url 'delete_category' category.category_id %}" method="post" class="inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="px-6 py-4 text-center text-gray-500">No categories found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+<!-- Products Tab -->
+<div id="products" class="tab-content">
+    <div class="unique-product-grid bg-white rounded-lg shadow p-4">
+        <h2 class="unique-product-title text-xl font-semibold text-gray-700 mb-4">View Products</h2>
+
+        {% if products %}
+            <div class="unique-row g-4">
+                {% for product in products %}
+                    <div class="unique-col">
+                        <div class="unique-product-card h-100">
+                            {% if product.image %}
+                                <img src="/media/{{ product.image }}" class="unique-product-image" alt="{{ product.product_name }}">
+                            {% else %}
+                                <div class="unique-product-image no-image d-flex align-items-center justify-content-center" style="height: 200px;">
+                                    <span class="text-white">No Image</span>
+                                </div>
+                            {% endif %}
+                            <div class="unique-card-body d-flex flex-column">
+                                <h5 class="unique-card-title">{{ product.product_name }}</h5>
+                                <p class="unique-card-text"><strong>Details:</strong> {{ product.details|truncatewords:20 }}</p>
+                                <p class="unique-card-text"><strong>Category:</strong> {{ product.category.category_name }}</p>
+                                <p class="unique-card-text"><strong>Shop:</strong> {{ product.shop.shop_name }}</p>
+                                <p class="unique-card-text"><strong>Price:</strong> ₹{{ product.price }}</p>
+
+                                {% if product.stocks_set.exists %}
+                                    {% with stock=product.stocks_set.first %}
+                                        <p class="unique-card-text"><strong>Stock Quantity:</strong> {{ stock.quantity }}</p>
+                                    {% endwith %}
+                                {% else %}
+                                    <p class="unique-card-text"><strong>Stock Quantity:</strong> 0</p>
+                                {% endif %}
+
+                                {% if product.qr %}
+                                    <div class="mt-auto pt-3 text-center">
+                                        <img src="/media/{{ product.qr }}" alt="QR Code for {{ product.product_name }}" class="unique-qr-img img-fluid" style="max-width: 100px;">
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="alert alert-info text-center" role="alert">
+                No products found.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .unique-product-grid {
+  /* container styling */
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.unique-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem; /* spacing between cards */
+}
+
+.unique-col {
+  /* exactly 3 per row */
+  flex: 0 0 calc(33.333% - 1rem);
+  box-sizing: border-box;
+}
+
+.unique-product-card {
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.unique-product-image {
+  width: 100%;
+  height: 200px;
+  object-fit: contain; /* change from cover to contain */
+  background-color: #f8f8f8; /* optional: light bg to highlight images smaller than box */
+  border-top-left-radius: 0.5rem;
+  border-top-right-radius: 0.5rem;
+}
+
+
+.no-image {
+  background-color: #6c757d; /* bootstrap secondary color */
+  color: white;
+  font-weight: 600;
+  font-size: 1.2rem;
+}
+
+.unique-card-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.unique-card-title {
+  font-weight: 700;
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+  color: #374151; /* gray-700 */
+}
+
+.unique-card-text {
+  margin-bottom: 0.4rem;
+  color: #4b5563; /* gray-600 */
+  font-size: 0.9rem;
+}
+
+.unique-qr-img {
+  max-width: 100px;
+  margin: 0 auto;
+  display: block;
+}
+
+/* Responsive for smaller devices */
+@media (max-width: 768px) {
+  .unique-col {
+    flex: 0 0 calc(50% - 1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .unique-col {
+    flex: 0 0 100%;
+  }
+}
+
+</style>
+
+
+                <!-- Stocks Tab -->
+                <div id="stocks" class="tab-content">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">View Stocks</h2>
+                        <table class="min-w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Shop</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantity</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                {% for stock in stocks %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ stock.product.product_name }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ stock.product.shop.shop_name }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ stock.quantity }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="px-6 py-4 text-center text-gray-500">No stocks found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Customers Tab -->
+                <div id="customers" class="tab-content">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-xl font-semibold text-gray-700 mb-4">View Customers</h2>
+                        <table class="min-w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Phone</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Place</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pincode</th>
+
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                {% for customer in customers %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ customer.first_name }} {{ customer.last_name }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ customer.email }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ customer.phone }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ customer.place }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">{{ customer.pincode }}</td>
+
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="3" class="px-6 py-4 text-center text-gray-500">No customers found</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+<!-- Complaints Tab -->
+<div id="complaints" class="tab-content">
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-semibold text-gray-700 mb-4">Manage Complaints</h2>
+        <table class="min-w-full">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Complaint</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Reply</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+                {% for complaint in complaints %}
+                <tr>
+                    <td class="px-6 py-4 whitespace-nowrap">{{ complaint.user.first_name }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">{{ complaint.complaint }}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        {% if complaint.reply %}
+                            {{ complaint.reply }}
+                        {% else %}
+                            <span class="text-gray-500 italic">No reply yet</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        {% if complaint.reply %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">Replied</span>
+                        {% else %}
+                            <span class="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button onclick="openReplyModal('{{ complaint.complaint_id }}', '{{ complaint.complaint|escapejs }}', '{{ complaint.reply|default_if_none:""|escapejs }}')"
+                                class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600">Reply</button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="px-6 py-4 text-center text-gray-500">No complaints found</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Reply Modal -->
+<div id="replyModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden">
+    <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Reply to Complaint</h3>
+        <form id="replyForm" action="{% url 'reply_complaint' %}" method="post">
+            {% csrf_token %}
+            <input type="hidden" id="complaint_id" name="complaint_id">
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700">Complaint</label>
+                <p id="modal_subject" class="mt-1 p-2 bg-gray-100 rounded-lg"></p>
+            </div>
+            <div class="mb-4">
+                <label for="reply" class="block text-sm font-medium text-gray-700">Reply</label>
+                <textarea id="reply" name="reply" required class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="closeReplyModal()" class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg mr-2 hover:bg-gray-400">Cancel</button>
+                <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">Send Reply</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Reply modal functions
+function openReplyModal(complaintId, complaintText, existingReply) {
+    const modal = document.getElementById('replyModal');
+    const complaintIdInput = document.getElementById('complaint_id');
+    const complaintTextDisplay = document.getElementById('modal_subject');
+    const replyInput = document.getElementById('reply');
+
+    // Populate modal fields
+    complaintIdInput.value = complaintId;
+    complaintTextDisplay.textContent = complaintText;
+    replyInput.value = existingReply || '';
+
+    // Show the modal
+    modal.classList.remove('hidden');
+}
+
+function closeReplyModal() {
+    document.getElementById('replyModal').classList.add('hidden');
+}
+</script>
+
+    <script>
+        // Tab switching
+        function openTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('bg-blue-800');
+            });
+            document.getElementById(tabId).classList.add('active');
+            document.querySelector(`button[onclick="openTab('${tabId}')"]`).classList.add('bg-blue-800');
+        }
+
+// Reply modal functions
+function openReplyModal(complaintId, complaintText, existingReply) {
+    const modal = document.getElementById('replyModal');
+    const complaintIdInput = document.getElementById('complaint_id');
+    const complaintTextDisplay = document.getElementById('modal_subject');
+    const replyInput = document.getElementById('reply');
+
+    // Populate modal fields
+    complaintIdInput.value = complaintId;
+    complaintTextDisplay.textContent = complaintText;
+    replyInput.value = existingReply || '';
+
+    // Show the modal
+    modal.classList.remove('hidden');
+}
+
+function closeReplyModal() {
+    document.getElementById('replyModal').classList.add('hidden');
+}
+
+     
+        // Success message alert
+        {% if success_message %}
+        alert('{{ success_message }}');
+        {% endif %}
+    </script>
+</body>
+</html>
+

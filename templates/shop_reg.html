@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Registration - EASYSHOP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        body {
+            background-image: url('/static/login.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .form-container {
+            background-color: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        
+        .progress-bar {
+            transition: width 0.3s ease-in-out;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.875rem;
+            display: none;
+        }
+        .shake {
+            animation: shake 0.3s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        #map {
+            height: 300px;
+            width: 100%;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+        .search-container {
+            position: relative;
+        }
+        #search-input {
+            width: 100%;
+            padding: 0.75rem 2.5rem 0.75rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+        .search-icon {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #4b5563;
+        }
+        .search-icon:hover {
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+    <div class="form-container p-8 w-full max-w-lg transform transition-all duration-300">
+        <h2 class="text-3xl font-extrabold text-center text-gray-800 mb-6">Register Your Shop</h2>
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-200 rounded-full h-2 mb-6">
+            <div id="progress-bar" class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 33%"></div>
+        </div>
+        <form id="registration-form" action="{% url 'register_shop' %}" method="post" class="space-y-5" enctype="multipart/form-data">
+            {% csrf_token %}
+            <!-- Step 1: Account Details -->
+            <div class="step" id="step1">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Account Details</h3>
+                <!-- Username -->
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="username" name="username" required
+                           pattern="[A-Za-z0-9]{4,}" title="Username must be at least 4 characters, letters and numbers only"
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    <p id="username-error" class="error-message mt-1">Username is already taken</p>
+                </div>
+                <!-- Password -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password" name="password" required
+                           pattern=".{6,}" title="Password must be at least 6 characters"
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                <div class="flex justify-end">
+                    <button type="button" onclick="nextStep(2)" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Next</button>
+                </div>
+            </div>
+            <!-- Step 2: Shop Details -->
+            <div class="step hidden" id="step2">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Shop Details</h3>
+                <!-- Shop Name -->
+                <div>
+                    <label for="shop_name" class="block text-sm font-medium text-gray-700">Shop Name</label>
+                    <input type="text" id="shop_name" name="shop_name" required
+                           pattern="[A-Za-z0-9\s]+" title="Shop name must contain only letters, numbers, and spaces"
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                <!-- Email -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input type="email" id="email" name="email" required
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    <p id="email-error" class="error-message mt-1">Email is already registered</p>
+                </div>
+                <!-- Phone -->
+                <div>
+                    <label for="phone" class="block text-sm font-medium text-gray-700">Phone</label>
+                    <input type="tel" id="phone" name="phone" required
+                           pattern="[0-9]{10}" title="Phone number must be exactly 10 digits"
+                           maxlength="10" minlength="10"
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                  <div>
+                    <label for="file" class="block text-sm font-medium text-gray-700">License</label>
+                    <input type="file" id="phone" name="file" required
+                            title="Upload your license here"
+                        
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                <div class="flex justify-between">
+                    <button type="button" onclick="prevStep(1)" class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500">Previous</button>
+                    <button type="button" onclick="nextStep(3)" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Next</button>
+                </div>
+            </div>
+            <!-- Step 3: Location Details -->
+            <div class="step hidden" id="step3">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Location Details</h3>
+                <!-- Place -->
+                <div>
+                    <label for="place" class="block text-sm font-medium text-gray-700">Place</label>
+                    <input type="text" id="place" name="place" required
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                <!-- Landmark -->
+                <div>
+                    <label for="landmark" class="block text-sm font-medium text-gray-700">Landmark</label>
+                    <input type="text" id="landmark" name="landmark" required
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                </div>
+                <!-- Search Box with Icon -->
+                <div class="search-container">
+                    <label for="search-input" class="block text-sm font-medium text-gray-700">Search Location</label>
+                    <input id="search-input" type="text" placeholder="Enter a location"
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition duration-200">
+                    <svg id="search-icon" class="search-icon h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <!-- Map -->
+                <div id="map"></div>
+                <!-- Latitude -->
+                <div>
+                    <label for="latitude" class="block text-sm font-medium text-gray-700">Latitude</label>
+                    <input type="number" id="latitude" name="latitude" step="any" required readonly
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg bg-gray-100 focus:outline-none">
+                </div>
+                <!-- Longitude -->
+                <div>
+                    <label for="longitude" class="block text-sm font-medium text-gray-700">Longitude</label>
+                    <input type="number" id="longitude" name="longitude" step="any" required readonly
+                           class="mt-1 w-full p-3 border border-gray-300 rounded-lg bg-gray-100 focus:outline-none">
+                </div>
+                <!-- Hidden user_type and status -->
+                <input type="hidden" name="user_type" value="shop">
+                <input type="hidden" name="status" value="pending">
+                <div class="flex justify-between mt-4">
+                    <button type="button" onclick="prevStep(2)" class="bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-500">Previous</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">Register</button>
+                </div>
+            </div>
+        </form>
+        <p class="mt-6 text-center text-sm text-gray-600">
+            Already have an account? <a href="{% url 'login' %}" class="text-blue-600 hover:underline">Login</a>
+        </p>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        let map, marker;
+
+        function showStep(step) {
+            document.querySelectorAll('.step').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`step${step}`).classList.remove('hidden');
+            document.getElementById('progress-bar').style.width = `${step * 33}%`;
+            if (step === 3 && !map) { // Initialize map only once
+                initMap();
+            }
+        }
+
+        function nextStep(step) {
+            if (validateStep(currentStep)) {
+                currentStep = step;
+                showStep(step);
+            }
+        }
+
+        function prevStep(step) {
+            currentStep = step;
+            showStep(step);
+        }
+
+        function validateStep(step) {
+            let isValid = true;
+            const stepElement = document.getElementById(`step${step}`);
+            const inputs = stepElement.querySelectorAll('input[required]');
+            inputs.forEach(input => {
+                if (!input.checkValidity()) {
+                    input.classList.add('border-red-500', 'shake');
+                    setTimeout(() => input.classList.remove('shake'), 300);
+                    isValid = false;
+                } else {
+                    input.classList.remove('border-red-500');
+                }
+            });
+            return isValid;
+        }
+
+        // Username availability check
+        $('#username').on('blur', function() {
+            const username = $(this).val();
+            if (username.length >= 4) {
+                $.ajax({
+                    url: '{% url "check_username" %}',
+                    data: { username: username },
+                    success: function(response) {
+                        if (response.exists) {
+                            $('#username-error').show();
+                            $('#username').addClass('border-red-500');
+                        } else {
+                            $('#username-error').hide();
+                            $('#username').removeClass('border-red-500');
+                        }
+                    },
+                    error: function() {
+                        console.error('Username check failed');
+                    }
+                });
+            }
+        });
+
+        // Email availability check
+        $('#email').on('blur', function() {
+            const email = $(this).val();
+            if (email) {
+                $.ajax({
+                    url: '{% url "check_email" %}',
+                    data: { email: email },
+                    success: function(response) {
+                        if (response.exists) {
+                            $('#email-error').show();
+                            $('#email').addClass('border-red-500');
+                        } else {
+                            $('#email-error').hide();
+                            $('#email').removeClass('border-red-500');
+                        }
+                    },
+                    error: function() {
+                        console.error('Email check failed');
+                    }
+                });
+            }
+        });
+
+        // Initialize Leaflet map
+        function initMap() {
+            const defaultLocation = [20.5937, 78.9629]; // Center of India
+            map = L.map('map').setView(defaultLocation, 5);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Add marker
+            marker = L.marker(defaultLocation, { draggable: true }).addTo(map);
+
+            // Handle map click
+            map.on('click', function(e) {
+                const latlng = e.latlng;
+                marker.setLatLng(latlng);
+                $('#latitude').val(latlng.lat.toFixed(6));
+                $('#longitude').val(latlng.lng.toFixed(6));
+                reverseGeocode(latlng.lat, latlng.lng);
+            });
+
+            // Handle marker drag
+            marker.on('dragend', function(e) {
+                const latlng = marker.getLatLng();
+                $('#latitude').val(latlng.lat.toFixed(6));
+                $('#longitude').val(latlng.lng.toFixed(6));
+                reverseGeocode(latlng.lat, latlng.lng);
+            });
+
+            // Search functionality
+            function performSearch() {
+                const query = $('#search-input').val().trim();
+                if (query) {
+                    $.ajax({
+                        url: `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`,
+                        headers: { 'User-Agent': 'EASYSHOP/1.0' },
+                        success: function(data) {
+                            if (data.length > 0) {
+                                const place = data[0];
+                                const latlng = [parseFloat(place.lat), parseFloat(place.lon)];
+                                map.setView(latlng, 15);
+                                marker.setLatLng(latlng);
+                                $('#latitude').val(parseFloat(place.lat).toFixed(6));
+                                $('#longitude').val(parseFloat(place.lon).toFixed(6));
+                                $('#place').val(place.display_name);
+                            } else {
+                                alert('Location not found. Please try another search.');
+                            }
+                        },
+                        error: function() {
+                            alert('Error fetching location. Please try again.');
+                        }
+                    });
+                } else {
+                    alert('Please enter a location to search.');
+                }
+            }
+
+            // Search on icon click
+            $('#search-icon').on('click', performSearch);
+
+            // Search on Enter key
+            $('#search-input').on('keypress', function(e) {
+                if (e.which === 13) {
+                    e.preventDefault(); // Prevent form submission
+                    performSearch();
+                }
+            });
+
+            // Try to get current location
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const latlng = [position.coords.latitude, position.coords.longitude];
+                        map.setView(latlng, 15);
+                        marker.setLatLng(latlng);
+                        $('#latitude').val(position.coords.latitude.toFixed(6));
+                        $('#longitude').val(position.coords.longitude.toFixed(6));
+                        reverseGeocode(position.coords.latitude, position.coords.longitude);
+                    },
+                    function() {
+                        console.log('Geolocation failed or was denied.');
+                    }
+                );
+            }
+        }
+
+        // Reverse geocode to get place name
+        function reverseGeocode(lat, lng) {
+            $.ajax({
+                url: `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
+                headers: { 'User-Agent': 'EASYSHOP/1.0' },
+                success: function(data) {
+                    if (data && data.display_name) {
+                        $('#place').val(data.display_name);
+                    } else {
+                        $('#place').val('');
+                    }
+                },
+                error: function() {
+                    $('#place').val('');
+                    console.error('Reverse geocoding failed');
+                }
+            });
+        }
+
+        // Form submission
+        $('#registration-form').on('submit', function(e) {
+            if (!validateStep(currentStep)) {
+                e.preventDefault();
+            }
+            const latitude = $('#latitude').val();
+            const longitude = $('#longitude').val();
+            if (!latitude || !longitude) {
+                alert('Please select a location on the map or search for a place.');
+                e.preventDefault();
+            }
+        });
+
+        // Initialize
+        showStep(1);
+    </script>
+</body>
+</html>
